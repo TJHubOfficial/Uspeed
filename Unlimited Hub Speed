@@ -1,0 +1,251 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Accessory Remover Logic
+local function RemoveAccessories(character)
+    if not character then return end
+    for _, accessory in ipairs(character:GetDescendants()) do
+        if accessory:IsA("Accessory") then accessory:Destroy() end
+    end
+end
+if LocalPlayer.Character then RemoveAccessories(LocalPlayer.Character) end
+LocalPlayer.CharacterAdded:Connect(RemoveAccessories)
+
+-- Main GUI Setup
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Unlimited_Booster_UI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 270, 0, 170)
+MainFrame.Position = UDim2.new(0.5, -135, 0.5, -85)
+MainFrame.BackgroundColor3 = Color3.new(1, 1, 1) -- Set to white so gradient shows
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true 
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
+
+-- Merged Black/White Background Gradient
+local BGGradient = Instance.new("UIGradient")
+BGGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 10, 10)),   -- Dark Black
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 60, 60)), -- Faded White/Grey merge
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 10, 10))    -- Back to Black
+})
+BGGradient.Rotation = 45
+BGGradient.Parent = MainFrame
+
+local FrameCorner = Instance.new("UICorner", MainFrame)
+FrameCorner.CornerRadius = UDim.new(0, 22)
+
+-- Monochrome Moving Outline Logic
+local MovingGradients = {}
+local function AddMonochromeStroke(parent, thickness)
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = thickness
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = parent
+    
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(20, 20, 20)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255))
+    })
+    gradient.Parent = stroke
+    table.insert(MovingGradients, gradient)
+    return stroke
+end
+
+local function AddWhiteStroke(parent, thickness)
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = thickness
+    stroke.Color = Color3.new(1, 1, 1)
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = parent
+    return stroke
+end
+
+AddMonochromeStroke(MainFrame, 3)
+
+-- Falling Money Effect
+task.spawn(function()
+    while true do
+        task.wait(0.4)
+        local money = Instance.new("TextLabel")
+        money.BackgroundTransparency = 1
+        money.Size = UDim2.new(0, 20, 0, 20)
+        money.Position = UDim2.new(math.random(), 0, -0.2, 0)
+        money.Text = "💵"
+        money.TextSize = 15
+        money.ZIndex = 1
+        money.Parent = MainFrame
+        
+        local tween = TweenService:Create(money, TweenInfo.new(math.random(2, 4), Enum.EasingStyle.Linear), {
+            Position = UDim2.new(money.Position.X.Scale, 0, 1.2, 0),
+            Rotation = math.random(-180, 180)
+        })
+        tween:Play()
+        tween.Completed:Connect(function() money:Destroy() end)
+    end
+end)
+
+-- Title
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(0, 200, 0, 40)
+TitleLabel.Position = UDim2.new(0, 18, 0, 5)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "💸 Unlimited Booster"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.Font = Enum.Font.FredokaOne
+TitleLabel.TextSize = 19
+TitleLabel.ZIndex = 5
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = MainFrame
+
+-- Master Toggle
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 46, 0, 24)
+ToggleButton.Position = UDim2.new(1, -64, 0, 13)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+ToggleButton.Text = ""
+ToggleButton.AutoButtonColor = false
+ToggleButton.ZIndex = 5
+ToggleButton.Parent = MainFrame
+
+local ToggleCorner = Instance.new("UICorner", ToggleButton)
+ToggleCorner.CornerRadius = UDim.new(1, 0)
+AddMonochromeStroke(ToggleButton, 2)
+
+local Knob = Instance.new("Frame")
+Knob.Size = UDim2.new(0, 18, 0, 18)
+Knob.Position = UDim2.new(0, 3, 0.5, 0)
+Knob.AnchorPoint = Vector2.new(0, 0.5)
+Knob.BackgroundColor3 = Color3.new(1, 1, 1)
+Knob.ZIndex = 6
+Knob.Parent = ToggleButton
+Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
+
+-- Helper for Inputs
+local function CreateBubblyInput(text, pos, default)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0, 100, 0, 30)
+    label.Position = pos
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.Font = Enum.Font.FredokaOne
+    label.TextSize = 15
+    label.ZIndex = 5
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = MainFrame
+
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(0, 70, 0, 28)
+    box.Position = UDim2.new(1, -90, pos.Y.Scale, pos.Y.Offset + 1)
+    box.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    box.Text = default
+    box.TextColor3 = Color3.new(1, 1, 1)
+    box.Font = Enum.Font.FredokaOne
+    box.TextSize = 14
+    box.ZIndex = 5
+    box.Parent = MainFrame
+    Instance.new("UICorner", box).CornerRadius = UDim.new(1, 0)
+    
+    AddWhiteStroke(box, 2)
+    return box
+end
+
+local SpeedBox = CreateBubblyInput("👟 Speed", UDim2.new(0, 20, 0, 55), "22.5")
+local JumpBox = CreateBubblyInput("🆙 Jump", UDim2.new(0, 20, 0, 95), "35")
+
+-- Discord Link
+local DiscordLabel = Instance.new("TextLabel")
+DiscordLabel.Size = UDim2.new(1, 0, 0, 25)
+DiscordLabel.Position = UDim2.new(0, 0, 1, -28)
+DiscordLabel.BackgroundTransparency = 1
+DiscordLabel.Text = "discord.gg/h2g3ngNbAR"
+DiscordLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+DiscordLabel.Font = Enum.Font.FredokaOne
+DiscordLabel.TextSize = 13
+DiscordLabel.ZIndex = 5
+DiscordLabel.Parent = MainFrame
+
+-- Animation Loop
+RunService.RenderStepped:Connect(function()
+    local rot = (tick() * 120) % 360
+    for _, grad in ipairs(MovingGradients) do
+        grad.Rotation = rot
+    end
+end)
+
+-- Functionality
+local BoosterEnabled = false
+local SpeedValue, JumpValue = 22.5, 35
+
+ToggleButton.MouseButton1Click:Connect(function()
+    BoosterEnabled = not BoosterEnabled
+    local targetColor = BoosterEnabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(30, 30, 30)
+    local knobColor = BoosterEnabled and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
+    local targetPos = BoosterEnabled and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+    
+    TweenService:Create(ToggleButton, TweenInfo.new(0.3), {BackgroundColor3 = targetColor}):Play()
+    TweenService:Create(Knob, TweenInfo.new(0.3), {Position = targetPos, BackgroundColor3 = knobColor}):Play()
+end)
+
+SpeedBox.FocusLost:Connect(function()
+    SpeedValue = tonumber(SpeedBox.Text) or SpeedValue
+    SpeedBox.Text = tostring(SpeedValue)
+end)
+
+JumpBox.FocusLost:Connect(function()
+    JumpValue = tonumber(JumpBox.Text) or JumpValue
+    JumpBox.Text = tostring(JumpValue)
+end)
+
+RunService.Heartbeat:Connect(function()
+    if not BoosterEnabled then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    
+    if hum and root then
+        if hum.MoveDirection.Magnitude > 0 then
+            root.Velocity = Vector3.new(hum.MoveDirection.X * SpeedValue, root.Velocity.Y, hum.MoveDirection.Z * SpeedValue)
+        end
+        hum.UseJumpPower = true
+        hum.JumpPower = JumpValue
+    end
+end)
+
+-- Universal Draggable Logic
+local dragging, dragInput, dragStart, startPos
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then update(input) end
+end)
